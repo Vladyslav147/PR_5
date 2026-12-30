@@ -15,58 +15,19 @@ const menu = document.querySelector('.menu');
 const cardsRestaurants = document.querySelector('.cards-restaurants');
 const cardsMenu = document.querySelector('.cards-menu');
 const restaurantTitle = document.querySelector('.restaurant-title');
+const menuHeadingInfo = menu?.querySelector('.section-heading .card-info');
 const logo = document.querySelector('header .logo');
 
 const STORAGE_KEY = 'gloDeliveryLogin';
 let login = localStorage.getItem(STORAGE_KEY) || '';
 
-const RESTAURANTS_DATA = [
-  {
-    title: 'Піца плюс',
-    time: '50 хвилин',
-    rating: '4.5',
-    price: 'від 200 ₴',
-    category: 'Піца',
-    image: 'img/pizza-plus/preview.jpg',
-  },
-  {
-    title: 'Танукі',
-    time: '60 хвилин',
-    rating: '4.5',
-    price: 'від 1 200 ₴',
-    category: 'Суші, роли',
-    image: 'img/tanuki/preview.jpg',
-  },
-  {
-    title: 'FoodBand',
-    time: '40 хвилин',
-    rating: '4.5',
-    price: 'від 150 ₴',
-    category: 'Піца',
-    image: 'img/food-band/preview.jpg',
-  },
-];
-
-const MENU_DATA = [
-  {
-    title: 'Піца Класика',
-    ingredients: 'Соус томатний, сир «Моцарелла», сир «Пармезан», шинка, салямі, гриби.',
-    price: '310 ₴',
-    image: 'img/pizza-plus/pizza-classic.jpg',
-  },
-  {
-    title: 'Піца Везувій',
-    ingredients: 'Соус томатний, сир «Моцарелла», шинка, пепероні, перець «Халапіння», соус «Тобаско», томати.',
-    price: '545 ₴',
-    image: 'img/pizza-plus/pizza-vesuvius.jpg',
-  },
-  {
-    title: 'Піца Гавайська',
-    ingredients: 'Соус томатний, сир «Моцарелла», шинка, ананаси.',
-    price: '340 ₴',
-    image: 'img/pizza-plus/pizza-hawaiian.jpg',
-  },
-];
+async function getData(url) {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Помилка за адресою ${url}, статус ${response.status}`);
+  }
+  return await response.json();
+}
 
 function resetErrors() {
   if (loginInput) loginInput.style.borderColor = '';
@@ -147,21 +108,36 @@ function logOut() {
   checkAuth();
 }
 
-function createCardRestaurant(item) {
+function createCardRestaurant(restaurant) {
+  const {
+    image,
+    kitchen,
+    name,
+    price,
+    products,
+    stars,
+    time_of_delivery: timeOfDelivery,
+  } = restaurant;
+
   const card = document.createElement('a');
   card.className = 'card card-restaurant';
+  card.dataset.products = products;
+  card.dataset.name = name;
+  card.dataset.stars = stars;
+  card.dataset.price = price;
+  card.dataset.kitchen = kitchen;
 
   const html = `
-    <img src="${item.image}" alt="image" class="card-image" />
+    <img src="${image}" alt="image" class="card-image" />
     <div class="card-text">
       <div class="card-heading">
-        <h3 class="card-title">${item.title}</h3>
-        <span class="card-tag tag">${item.time}</span>
+        <h3 class="card-title">${name}</h3>
+        <span class="card-tag tag">${timeOfDelivery}</span>
       </div>
       <div class="card-info">
-        <div class="rating">${item.rating}</div>
-        <div class="price">${item.price}</div>
-        <div class="category">${item.category}</div>
+        <div class="rating">${stars}</div>
+        <div class="price">від ${price} ₴</div>
+        <div class="category">${kitchen}</div>
       </div>
     </div>
   `;
@@ -170,25 +146,28 @@ function createCardRestaurant(item) {
   cardsRestaurants?.insertAdjacentElement('beforeend', card);
 }
 
-function createCardGood(item) {
+function createCardGood(goods) {
+  const { description, id, image, name, price } = goods;
+
   const card = document.createElement('div');
   card.className = 'card';
+  card.dataset.id = id;
 
   const html = `
-    <img src="${item.image}" alt="image" class="card-image" />
+    <img src="${image}" alt="image" class="card-image" />
     <div class="card-text">
       <div class="card-heading">
-        <h3 class="card-title card-title-reg">${item.title}</h3>
+        <h3 class="card-title card-title-reg">${name}</h3>
       </div>
       <div class="card-info">
-        <div class="ingredients">${item.ingredients}</div>
+        <div class="ingredients">${description}</div>
       </div>
       <div class="card-buttons">
         <button class="button button-primary button-add-cart">
           <span class="button-card-text">У кошик</span>
           <span class="button-cart-svg"></span>
         </button>
-        <strong class="card-price-bold">${item.price}</strong>
+        <strong class="card-price-bold">${price} ₴</strong>
       </div>
     </div>
   `;
@@ -200,12 +179,18 @@ function createCardGood(item) {
 function renderRestaurants() {
   if (!cardsRestaurants) return;
   cardsRestaurants.textContent = '';
-  RESTAURANTS_DATA.forEach(createCardRestaurant);
+
+  getData('./db/partners.json')
+    .then((data) => {
+      data.forEach(createCardRestaurant);
+    })
+    .catch((error) => {
+      console.error(error);
+    });
 }
 
 function openGoods(event) {
-  const target = event.target;
-  const restaurant = target.closest('.card-restaurant');
+  const restaurant = event.target.closest('.card-restaurant');
   if (!restaurant) return;
 
   if (!login) {
@@ -213,17 +198,34 @@ function openGoods(event) {
     return;
   }
 
-  const title = restaurant.querySelector('.card-title')?.textContent || 'Ресторан';
-  if (restaurantTitle) restaurantTitle.textContent = title;
+  const { name, stars, price, kitchen, products } = restaurant.dataset;
+
+  if (restaurantTitle) restaurantTitle.textContent = name || 'Ресторан';
+  if (menuHeadingInfo) {
+    menuHeadingInfo.innerHTML = `
+      <div class="rating">${stars}</div>
+      <div class="price">від ${price} ₴</div>
+      <div class="category">${kitchen}</div>
+    `;
+  }
 
   if (cardsMenu) {
     cardsMenu.textContent = '';
-    MENU_DATA.forEach(createCardGood);
   }
 
   containerPromo?.classList.add('hide');
   restaurants?.classList.add('hide');
   menu?.classList.remove('hide');
+
+  if (!products) return;
+
+  getData(`./db/${products}`)
+    .then((data) => {
+      data.forEach(createCardGood);
+    })
+    .catch((error) => {
+      console.error(error);
+    });
 }
 
 function returnMain() {
