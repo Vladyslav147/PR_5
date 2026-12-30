@@ -13,6 +13,16 @@ button {
     color: inherit;
 }
 
+.promo-swiper {
+  width: 100%;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.promo-swiper .promo {
+  margin: 0;
+}
+
 .hide {
     display: none;
 }
