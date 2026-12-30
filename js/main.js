@@ -10,55 +10,26 @@ const loginInput = document.querySelector('#login');
 const passwordInput = document.querySelector('#password');
 
 const STORAGE_KEY = 'gloDeliveryLogin';
-
 let login = localStorage.getItem(STORAGE_KEY) || '';
 
-let errorMessage = null;
-if (loginInput) {
-  errorMessage = document.createElement('div');
-  errorMessage.className = 'login-error';
-  errorMessage.style.color = '#ff4d4f';
-  errorMessage.style.fontSize = '13px';
-  errorMessage.style.marginTop = '6px';
-  errorMessage.style.display = 'none';
-  loginInput.insertAdjacentElement('afterend', errorMessage);
-}
-
-function showLoginError(text) {
-  if (!loginInput) return;
-  loginInput.style.borderColor = '#ff4d4f';
-  if (errorMessage) {
-    errorMessage.textContent = text;
-    errorMessage.style.display = 'block';
-  }
-}
-
-function clearLoginError() {
-  if (!loginInput) return;
-  loginInput.style.borderColor = '';
-  if (errorMessage) {
-    errorMessage.textContent = '';
-    errorMessage.style.display = 'none';
-  }
-}
-
-function toggleModalAuth() {
-  if (!modalAuth) return;
-  clearLoginError();
-  modalAuth.classList.toggle('is-open');
+function resetErrors() {
+  if (loginInput) loginInput.style.borderColor = '';
+  if (passwordInput) passwordInput.style.borderColor = '';
 }
 
 function openModalAuth() {
   if (!modalAuth) return;
-  clearLoginError();
+  resetErrors();
   modalAuth.classList.add('is-open');
+  window.disableScroll?.();
   loginInput?.focus();
 }
 
 function closeModalAuth() {
   if (!modalAuth) return;
   modalAuth.classList.remove('is-open');
-  clearLoginError();
+  window.enableScroll?.();
+  resetErrors();
 }
 
 function authorized() {
@@ -68,8 +39,8 @@ function authorized() {
     userName.textContent = login;
     userName.style.display = 'inline';
   }
-  if (buttonAuth) buttonAuth.removeEventListener('click', openModalAuth);
-  if (buttonOut) buttonOut.addEventListener('click', logOut);
+  buttonAuth?.removeEventListener('click', openModalAuth);
+  buttonOut?.addEventListener('click', logOut);
 }
 
 function notAuthorized() {
@@ -79,23 +50,30 @@ function notAuthorized() {
     userName.textContent = '';
     userName.style.display = 'none';
   }
-  if (buttonOut) buttonOut.removeEventListener('click', logOut);
-  if (buttonAuth) buttonAuth.addEventListener('click', openModalAuth);
+  buttonOut?.removeEventListener('click', logOut);
+  buttonAuth?.addEventListener('click', openModalAuth);
 }
 
 function logIn(event) {
   event.preventDefault();
+  resetErrors();
 
-  const value = loginInput ? loginInput.value.trim() : '';
-  if (!value) {
-    showLoginError('Введіть логін — авторизація заборонена.');
-    loginInput?.focus();
+  const loginVal = loginInput ? loginInput.value.trim() : '';
+  const passVal = passwordInput ? passwordInput.value.trim() : '';
+
+  if (!loginVal) {
+    loginInput.style.borderColor = 'red';
+  }
+  if (!passVal) {
+    passwordInput.style.borderColor = 'red';
+  }
+
+  if (!loginVal || !passVal) {
     return;
   }
 
-  login = value;
+  login = loginVal;
   localStorage.setItem(STORAGE_KEY, login);
-
   closeModalAuth();
   checkAuth();
 }
@@ -104,7 +82,7 @@ function logOut() {
   login = '';
   localStorage.removeItem(STORAGE_KEY);
   logInForm?.reset();
-  clearLoginError();
+  resetErrors();
   checkAuth();
 }
 
@@ -119,15 +97,9 @@ function checkAuth() {
 closeAuth?.addEventListener('click', closeModalAuth);
 logInForm?.addEventListener('submit', logIn);
 
-loginInput?.addEventListener('input', () => {
-  if (loginInput.value.trim()) {
-    clearLoginError();
-  }
-});
-
-
+// Закрытие при клике за пределами окна (по подложке)
 modalAuth?.addEventListener('click', (event) => {
-  if (event.target === modalAuth) {
+  if (event.target.classList.contains('is-open')) {
     closeModalAuth();
   }
 });
